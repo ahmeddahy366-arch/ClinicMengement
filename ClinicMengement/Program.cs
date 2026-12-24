@@ -1,9 +1,16 @@
-
-namespace ClinicMengement
+using ClinicManagement.Context;
+using ClinicManagement.Profiles;
+using ClinicManagement.Repositroy.Class;
+using ClinicManagement.Repositroy.Interface;
+using ClinicManagement.Services.Class;
+using ClinicManagement.Services.Interface;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
+namespace ClinicManagement
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -11,14 +18,35 @@ namespace ClinicMengement
 
             builder.Services.AddControllers();
             // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-            builder.Services.AddOpenApi();
+            builder.Services.AddSwaggerGen();
+            builder.Services.AddDbContext<ClinicDbContext>(
+                option=>option.
+                UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
+                
+                
+                
+                );
+            builder.Services.AddScoped(typeof(IGenericRepositroy<,>), typeof(GenericRepositroy<,>));
+            builder.Services.AddScoped<IDoctorServices,DoctorServices>();
+            builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
+
+
+            builder.Services.AddScoped<IClinicServices, ClinicServices>();
+            builder.Services.AddAutoMapper(option =>
+
+            option.AddProfile<MapperProfiles>()
+
+            );
+
 
             var app = builder.Build();
+           await app.MigrateDataSeed();
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())
             {
-                app.MapOpenApi();
+                app.UseSwagger();
+                app.UseSwaggerUI();
             }
 
             app.UseHttpsRedirection();
